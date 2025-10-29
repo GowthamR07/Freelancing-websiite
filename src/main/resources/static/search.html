@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Search Freelancers - ExpertEase</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <h1 class="logo">ExpertEase</h1>
+            <ul class="nav-links">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="search.html" class="active">Find Freelancers</a></li>
+                <li><a href="freelancer-register.html">Become a Freelancer</a></li>
+                <li><a href="user-register.html">Register as User</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="search-container">
+            <h2>Find Freelancers</h2>
+            <form class="search-form" id="searchForm">
+                <input type="text" id="skillSearch" placeholder="Search by skill (e.g., Java, Python)">
+                <input type="number" id="minExperience" placeholder="Min years of experience" min="0">
+                <button type="submit" class="btn btn-primary">Search</button>
+                <button type="button" class="btn btn-secondary" onclick="loadAllFreelancers()">Show All</button>
+            </form>
+
+            <div id="freelancerResults" class="freelancer-grid"></div>
+        </div>
+    </div>
+
+    <!-- Hire Modal -->
+    <div id="hireModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000;">
+        <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; padding: 2rem; border-radius: 10px; max-width: 500px; width: 90%;">
+            <h2>Hire Freelancer</h2>
+            <form id="hireForm">
+                <input type="hidden" id="freelancerId" name="freelancerId">
+                <div class="form-group">
+                    <label for="userId">Your User ID *</label>
+                    <input type="number" id="userId" name="userId" required>
+                    <small>You need to register as a user first to get your User ID</small>
+                </div>
+                <div class="form-group">
+                    <label for="projectTitle">Project Title *</label>
+                    <input type="text" id="projectTitle" name="projectTitle" required>
+                </div>
+                <div class="form-group">
+                    <label for="projectDescription">Project Description *</label>
+                    <textarea id="projectDescription" name="projectDescription" rows="4" required></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="projectBudget">Budget (₹) *</label>
+                    <input type="number" id="projectBudget" name="projectBudget" min="0" step="0.01" required>
+                </div>
+                <div id="hireMessage"></div>
+                <div style="display: flex; gap: 1rem;">
+                    <button type="submit" class="btn btn-primary" style="flex: 1;">Hire</button>
+                    <button type="button" class="btn btn-secondary" style="flex: 1;" onclick="closeHireModal()">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2024 Freelancer Platform. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script>
+        let currentFreelancers = [];
+
+        // Load all freelancers on page load
+        window.onload = function() {
+            loadAllFreelancers();
+        };
+
+        document.getElementById('searchForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const skill = document.getElementById('skillSearch').value;
+            const minExperience = document.getElementById('minExperience').value;
+
+            let url = 'http://localhost:8080/api/freelancers?';
+            if (skill) url += 'skill=' + encodeURIComponent(skill);
+            if (minExperience) url += (skill ? '&' : '') + 'minExperience=' + minExperience;
+
+            try {
+                const response = await fetch(url);
+                const freelancers = await response.json();
+                currentFreelancers = freelancers;
+                displayFreelancers(freelancers);
+            } catch (error) {
+                document.getElementById('freelancerResults').innerHTML = '<div class="message error">Error: ' + error.message + '</div>';
+            }
+        });
+
+        async function loadAllFreelancers() {
+            try {
+                const response = await fetch('http://localhost:8080/api/freelancers/all');
+                const freelancers = await response.json();
+                currentFreelancers = freelancers;
+                displayFreelancers(freelancers);
+            } catch (error) {
+                document.getElementById('freelancerResults').innerHTML = '<div class="message error">Error: ' + error.message + '</div>';
+            }
+        }
+
+        function displayFreelancers(freelancers) {
+            const resultsDiv = document.getElementById('freelancerResults');
+            
+            if (freelancers.length === 0) {
+                resultsDiv.innerHTML = '<p style="text-align: center; padding: 2rem;">No freelancers found.</p>';
+                return;
+            }
+
+                resultsDiv.innerHTML = freelancers.map(freelancer => {
+                const skills = freelancer.skills ? freelancer.skills.map(fs => fs.skill ? fs.skill.name : '').filter(s => s).join(', ') : 'No skills listed';
+                return `
+                    <div class="freelancer-card">
+                        <h3>${freelancer.name || 'N/A'}</h3>
+                        <p class="email">${freelancer.email || 'N/A'}</p>
+                        ${freelancer.bio ? `<p class="bio">${freelancer.bio}</p>` : ''}
+                        <div class="skills">
+                            <strong>Skills:</strong> ${skills}
+                        </div>
+                        <div class="info">
+                            <div class="info-item">
+                                <label>Experience</label>
+                                <span class="value">${freelancer.yearsOfExperience || 0} years</span>
+                            </div>
+                            <div class="info-item">
+                                <label>Rate</label>
+                                <span class="value">₹${freelancer.hourlyRate || 'N/A'}/hr</span>
+                            </div>
+                        </div>
+                        <button class="btn btn-primary" style="width: 100%; margin-top: 1rem;" onclick="openHireModal(${freelancer.id})">Hire This Freelancer</button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function openHireModal(freelancerId) {
+            document.getElementById('freelancerId').value = freelancerId;
+            document.getElementById('hireModal').style.display = 'block';
+        }
+
+        function closeHireModal() {
+            document.getElementById('hireModal').style.display = 'none';
+            document.getElementById('hireForm').reset();
+            document.getElementById('hireMessage').innerHTML = '';
+        }
+
+        document.getElementById('hireForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const hireData = {
+                userId: parseInt(document.getElementById('userId').value),
+                freelancerId: parseInt(document.getElementById('freelancerId').value),
+                title: document.getElementById('projectTitle').value,
+                description: document.getElementById('projectDescription').value,
+                budget: parseFloat(document.getElementById('projectBudget').value)
+            };
+
+            try {
+                const response = await fetch('http://localhost:8080/api/projects/hire', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(hireData)
+                });
+
+                const result = await response.json();
+                const messageDiv = document.getElementById('hireMessage');
+
+                if (response.ok) {
+                    messageDiv.innerHTML = '<div class="message success">Freelancer hired successfully! Project created.</div>';
+                    setTimeout(() => {
+                        closeHireModal();
+                    }, 2000);
+                } else {
+                    messageDiv.innerHTML = '<div class="message error">' + (result.message || result) + '</div>';
+                }
+            } catch (error) {
+                document.getElementById('hireMessage').innerHTML = '<div class="message error">Error: ' + error.message + '</div>';
+            }
+        });
+
+        // Close modal when clicking outside
+        document.getElementById('hireModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeHireModal();
+            }
+        });
+    </script>
+</body>
+</html>
+
