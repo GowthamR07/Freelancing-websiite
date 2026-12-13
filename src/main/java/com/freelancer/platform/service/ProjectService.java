@@ -6,7 +6,6 @@ import com.freelancer.platform.model.Freelancer;
 import com.freelancer.platform.repository.ProjectRepository;
 import com.freelancer.platform.repository.UserRepository;
 import com.freelancer.platform.repository.FreelancerRepository;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
@@ -16,15 +15,18 @@ import java.util.Optional;
 @Service
 public class ProjectService {
     
-    @Autowired
-    private ProjectRepository projectRepository;
-    
-    @Autowired
-    private UserRepository userRepository;
-    
-    @Autowired
-    private FreelancerRepository freelancerRepository;
-    
+    private final ProjectRepository projectRepository;
+    private final UserRepository userRepository;
+    private final FreelancerRepository freelancerRepository;
+
+    public ProjectService(ProjectRepository projectRepository,
+                          UserRepository userRepository,
+                          FreelancerRepository freelancerRepository) {
+        this.projectRepository = projectRepository;
+        this.userRepository = userRepository;
+        this.freelancerRepository = freelancerRepository;
+    }
+
     @Transactional
     public Project hireFreelancer(Long userId, Long freelancerId, String title, 
                                   String description, java.math.BigDecimal budget) {

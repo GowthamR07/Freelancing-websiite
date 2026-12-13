@@ -2,7 +2,6 @@ package com.freelancer.platform.controller;
 
 import com.freelancer.platform.model.Project;
 import com.freelancer.platform.service.ProjectService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -14,9 +13,12 @@ import java.util.Map;
 @CrossOrigin(origins = "*")
 public class ProjectController {
     
-    @Autowired
-    private ProjectService projectService;
-    
+    private final ProjectService projectService;
+
+    public ProjectController(ProjectService projectService) {
+        this.projectService = projectService;
+    }
+
     @PostMapping("/hire")
     public ResponseEntity<?> hireFreelancer(@RequestBody Map<String, Object> request) {
         try {
