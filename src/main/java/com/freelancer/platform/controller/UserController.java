@@ -2,6 +2,7 @@ package com.freelancer.platform.controller;
 
 import com.freelancer.platform.dto.RegisterUserRequest;
 import com.freelancer.platform.dto.UserResponse;
+import com.freelancer.platform.exception.ResourceNotFoundException;
 import com.freelancer.platform.model.User;
 import com.freelancer.platform.service.UserService;
 import org.springframework.http.HttpStatus;
@@ -22,20 +23,16 @@ public class UserController {
     }
 
     @PostMapping("/register")
-    public ResponseEntity<?> registerUser(@Valid @RequestBody RegisterUserRequest request) {
-        try {
-            User savedUser = userService.registerUser(request.toEntity());
-            return ResponseEntity.status(HttpStatus.CREATED).body(UserResponse.from(savedUser));
-        } catch (RuntimeException e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
-        }
+    public ResponseEntity<UserResponse> registerUser(@Valid @RequestBody RegisterUserRequest request) {
+        User savedUser = userService.registerUser(request.toEntity());
+        return ResponseEntity.status(HttpStatus.CREATED).body(UserResponse.from(savedUser));
     }
     
     @GetMapping("/{id}")
     public ResponseEntity<UserResponse> getUserById(@PathVariable Long id) {
         return userService.getUserById(id)
             .map(user -> ResponseEntity.ok(UserResponse.from(user)))
-            .orElse(ResponseEntity.notFound().build());
+            .orElseThrow(() -> new ResourceNotFoundException("User not found"));
     }
     
     @GetMapping

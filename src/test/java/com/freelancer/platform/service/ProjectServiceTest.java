@@ -7,6 +7,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.freelancer.platform.exception.ResourceNotFoundException;
 import com.freelancer.platform.model.Freelancer;
 import com.freelancer.platform.model.Project;
 import com.freelancer.platform.model.User;
@@ -64,7 +65,7 @@ class ProjectServiceTest {
     void hireRejectsUnknownUserWithoutSaving() {
         when(userRepository.findById(USER_ID)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(this::hire).isInstanceOf(RuntimeException.class).hasMessage("User not found");
+        assertThatThrownBy(this::hire).isInstanceOf(ResourceNotFoundException.class).hasMessage("User not found");
 
         verify(projectRepository, never()).save(any());
     }
@@ -74,7 +75,7 @@ class ProjectServiceTest {
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(new User()));
         when(freelancerRepository.findById(FREELANCER_ID)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(this::hire).isInstanceOf(RuntimeException.class).hasMessage("Freelancer not found");
+        assertThatThrownBy(this::hire).isInstanceOf(ResourceNotFoundException.class).hasMessage("Freelancer not found");
 
         verify(projectRepository, never()).save(any());
     }

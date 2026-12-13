@@ -6,8 +6,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.freelancer.platform.exception.GlobalExceptionHandler;
+import com.freelancer.platform.exception.ResourceNotFoundException;
 import com.freelancer.platform.model.Freelancer;
 import com.freelancer.platform.model.Project;
 import com.freelancer.platform.model.User;
@@ -49,7 +52,9 @@ class ProjectControllerTest {
 
     @BeforeEach
     void setUp() {
-        mockMvc = MockMvcBuilders.standaloneSetup(new ProjectController(projectService)).build();
+        mockMvc = MockMvcBuilders.standaloneSetup(new ProjectController(projectService))
+                .setControllerAdvice(new GlobalExceptionHandler())
+                .build();
 
         User user = new User();
         user.setId(1L);
@@ -133,5 +138,38 @@ class ProjectControllerTest {
                 .andExpect(status().isBadRequest());
 
         verifyNoInteractions(projectService);
+    }
+
+    @Test
+    void hireReturns404ForUnknownUser() throws Exception {
+        when(projectService.hireFreelancer(99L, 2L, "Website", null, BigDecimal.TEN))
+                .thenThrow(new ResourceNotFoundException("User not found"));
+
+        mockMvc.perform(post("/api/projects/hire").contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"userId": 99, "freelancerId": 2, "title": "Website", "budget": 10}
+                                """))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("User not found"));
+    }
+
+    @Test
+    void getByIdReturns404ForUnknownProject() throws Exception {
+        when(projectService.getProjectById(99L)).thenReturn(Optional.empty());
+
+        mockMvc.perform(get("/api/projects/99"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("Project not found"));
+    }
+
+    @Test
+    void updateStatusReturns404ForUnknownProject() throws Exception {
+        when(projectService.updateProjectStatus(99L, "Completed"))
+                .thenThrow(new ResourceNotFoundException("Project not found"));
+
+        mockMvc.perform(put("/api/projects/99/status").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\": \"Completed\"}"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("Project not found"));
     }
 }

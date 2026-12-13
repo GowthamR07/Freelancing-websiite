@@ -9,8 +9,11 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.freelancer.platform.exception.DuplicateEmailException;
+import com.freelancer.platform.exception.GlobalExceptionHandler;
 import com.freelancer.platform.model.Freelancer;
 import com.freelancer.platform.model.FreelancerSkill;
 import com.freelancer.platform.model.Project;
@@ -52,7 +55,9 @@ class FreelancerControllerTest {
 
     @BeforeEach
     void setUp() {
-        mockMvc = MockMvcBuilders.standaloneSetup(new FreelancerController(freelancerService)).build();
+        mockMvc = MockMvcBuilders.standaloneSetup(new FreelancerController(freelancerService))
+                .setControllerAdvice(new GlobalExceptionHandler())
+                .build();
 
         freelancer = new Freelancer();
         freelancer.setId(2L);
@@ -154,5 +159,27 @@ class FreelancerControllerTest {
                 .andExpect(status().isBadRequest());
 
         verifyNoInteractions(freelancerService);
+    }
+
+    @Test
+    void registerReturns409ForDuplicateEmail() throws Exception {
+        when(freelancerService.registerFreelancer(any(Freelancer.class), any(), any()))
+                .thenThrow(new DuplicateEmailException());
+
+        mockMvc.perform(post("/api/freelancers/register").contentType(MediaType.APPLICATION_JSON).content("""
+                        {"name": "Ravi", "email": "ravi@example.com", "password": "dummy",
+                         "phone": "0", "yearsOfExperience": 3}
+                        """))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("Email already registered"));
+    }
+
+    @Test
+    void getByIdReturns404ForUnknownFreelancer() throws Exception {
+        when(freelancerService.getFreelancerById(99L)).thenReturn(Optional.empty());
+
+        mockMvc.perform(get("/api/freelancers/99"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("Freelancer not found"));
     }
 }

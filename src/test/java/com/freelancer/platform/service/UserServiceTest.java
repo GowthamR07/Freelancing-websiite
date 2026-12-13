@@ -7,6 +7,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.freelancer.platform.exception.DuplicateEmailException;
 import com.freelancer.platform.model.User;
 import com.freelancer.platform.repository.UserRepository;
 import java.util.Optional;
@@ -50,7 +51,7 @@ class UserServiceTest {
         when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(new User()));
 
         assertThatThrownBy(() -> userService.registerUser(user))
-                .isInstanceOf(RuntimeException.class)
+                .isInstanceOf(DuplicateEmailException.class)
                 .hasMessage("Email already registered");
 
         verify(userRepository, never()).save(any());

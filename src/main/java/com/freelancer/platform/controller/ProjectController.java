@@ -3,6 +3,7 @@ package com.freelancer.platform.controller;
 import com.freelancer.platform.dto.HireRequest;
 import com.freelancer.platform.dto.ProjectResponse;
 import com.freelancer.platform.dto.UpdateStatusRequest;
+import com.freelancer.platform.exception.ResourceNotFoundException;
 import com.freelancer.platform.model.Project;
 import com.freelancer.platform.service.ProjectService;
 import org.springframework.http.HttpStatus;
@@ -23,21 +24,17 @@ public class ProjectController {
     }
 
     @PostMapping("/hire")
-    public ResponseEntity<?> hireFreelancer(@Valid @RequestBody HireRequest request) {
-        try {
-            Project project = projectService.hireFreelancer(request.userId(), request.freelancerId(),
-                request.title(), request.description(), request.budget());
-            return ResponseEntity.status(HttpStatus.CREATED).body(ProjectResponse.from(project));
-        } catch (RuntimeException e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
-        }
+    public ResponseEntity<ProjectResponse> hireFreelancer(@Valid @RequestBody HireRequest request) {
+        Project project = projectService.hireFreelancer(request.userId(), request.freelancerId(),
+            request.title(), request.description(), request.budget());
+        return ResponseEntity.status(HttpStatus.CREATED).body(ProjectResponse.from(project));
     }
     
     @GetMapping("/{id}")
     public ResponseEntity<ProjectResponse> getProjectById(@PathVariable Long id) {
         return projectService.getProjectById(id)
             .map(project -> ResponseEntity.ok(ProjectResponse.from(project)))
-            .orElse(ResponseEntity.notFound().build());
+            .orElseThrow(() -> new ResourceNotFoundException("Project not found"));
     }
     
     @GetMapping("/user/{userId}")
@@ -51,14 +48,10 @@ public class ProjectController {
     }
     
     @PutMapping("/{id}/status")
-    public ResponseEntity<?> updateProjectStatus(@PathVariable Long id,
-                                                 @Valid @RequestBody UpdateStatusRequest request) {
-        try {
-            Project project = projectService.updateProjectStatus(id, request.status());
-            return ResponseEntity.ok(ProjectResponse.from(project));
-        } catch (RuntimeException e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
-        }
+    public ResponseEntity<ProjectResponse> updateProjectStatus(@PathVariable Long id,
+                                                               @Valid @RequestBody UpdateStatusRequest request) {
+        Project project = projectService.updateProjectStatus(id, request.status());
+        return ResponseEntity.ok(ProjectResponse.from(project));
     }
     
     @GetMapping
