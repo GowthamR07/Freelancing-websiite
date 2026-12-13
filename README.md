@@ -26,13 +26,34 @@ A web-based platform where freelancers can register themselves and users can fin
 
 ## Database Setup
 
-1. Install MySQL and start the MySQL service
-2. Update database credentials in `src/main/resources/application.properties`:
+Database credentials are never stored in the code. The application reads them from environment variables or a local `.env` file.
+
+1. Install MySQL and start the MySQL service.
+2. As a MySQL administrator, create the database and a dedicated user instead of using `root`:
+   ```sql
+   CREATE DATABASE IF NOT EXISTS freelancer_db;
+   CREATE USER 'expertease_app'@'localhost' IDENTIFIED BY 'choose-a-strong-password';
+   GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX, REFERENCES
+       ON freelancer_db.* TO 'expertease_app'@'localhost';
    ```
-   spring.datasource.username=root
-   spring.datasource.password=your_password
+   The user can only access `freelancer_db`. `CREATE`, `ALTER`, `INDEX` and `REFERENCES` are needed because Hibernate currently creates and updates the tables.
+3. Copy `.env.example` to `.env` in the project root and enter your own values:
+   ```powershell
+   Copy-Item .env.example .env
    ```
-3. The database `freelancer_db` will be created automatically when the application starts
+
+| Variable | Required | Default | Purpose |
+|---|---|---|---|
+| `DB_USERNAME` | Yes | none | MySQL username |
+| `DB_PASSWORD` | Yes | none | MySQL password |
+| `DB_URL` | No | local `freelancer_db` on port 3306 | JDBC URL |
+| `SHOW_SQL` | No | `false` | Print SQL statements to the console |
+
+- `.env` is ignored by Git. Never commit it.
+- `.env` is read from the directory you start the app in, so run it from the project root. In an IDE, set the working directory to the project root.
+- Environment variables take precedence over `.env`.
+- If startup fails with `Access denied for user '${DB_USERNAME}'`, the variable was not set or `.env` was not found.
+- The default URL uses `useSSL=false` and `allowPublicKeyRetrieval=true`, which are for local development only. Set `DB_URL` with TLS enabled for a remote database.
 
 ## Running the Application
 
