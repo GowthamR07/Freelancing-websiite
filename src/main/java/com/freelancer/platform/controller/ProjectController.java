@@ -1,5 +1,6 @@
 package com.freelancer.platform.controller;
 
+import com.freelancer.platform.dto.ProjectResponse;
 import com.freelancer.platform.model.Project;
 import com.freelancer.platform.service.ProjectService;
 import org.springframework.http.HttpStatus;
@@ -29,27 +30,27 @@ public class ProjectController {
             java.math.BigDecimal budget = new java.math.BigDecimal(request.get("budget").toString());
             
             Project project = projectService.hireFreelancer(userId, freelancerId, title, description, budget);
-            return ResponseEntity.status(HttpStatus.CREATED).body(project);
+            return ResponseEntity.status(HttpStatus.CREATED).body(ProjectResponse.from(project));
         } catch (RuntimeException e) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
         }
     }
     
     @GetMapping("/{id}")
-    public ResponseEntity<Project> getProjectById(@PathVariable Long id) {
+    public ResponseEntity<ProjectResponse> getProjectById(@PathVariable Long id) {
         return projectService.getProjectById(id)
-            .map(project -> ResponseEntity.ok(project))
+            .map(project -> ResponseEntity.ok(ProjectResponse.from(project)))
             .orElse(ResponseEntity.notFound().build());
     }
     
     @GetMapping("/user/{userId}")
-    public ResponseEntity<List<Project>> getProjectsByUser(@PathVariable Long userId) {
-        return ResponseEntity.ok(projectService.getProjectsByUserId(userId));
+    public ResponseEntity<List<ProjectResponse>> getProjectsByUser(@PathVariable Long userId) {
+        return ResponseEntity.ok(toResponses(projectService.getProjectsByUserId(userId)));
     }
     
     @GetMapping("/freelancer/{freelancerId}")
-    public ResponseEntity<List<Project>> getProjectsByFreelancer(@PathVariable Long freelancerId) {
-        return ResponseEntity.ok(projectService.getProjectsByFreelancerId(freelancerId));
+    public ResponseEntity<List<ProjectResponse>> getProjectsByFreelancer(@PathVariable Long freelancerId) {
+        return ResponseEntity.ok(toResponses(projectService.getProjectsByFreelancerId(freelancerId)));
     }
     
     @PutMapping("/{id}/status")
@@ -57,15 +58,18 @@ public class ProjectController {
         try {
             String status = request.get("status");
             Project project = projectService.updateProjectStatus(id, status);
-            return ResponseEntity.ok(project);
+            return ResponseEntity.ok(ProjectResponse.from(project));
         } catch (RuntimeException e) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
         }
     }
     
     @GetMapping
-    public ResponseEntity<List<Project>> getAllProjects() {
-        return ResponseEntity.ok(projectService.getAllProjects());
+    public ResponseEntity<List<ProjectResponse>> getAllProjects() {
+        return ResponseEntity.ok(toResponses(projectService.getAllProjects()));
+    }
+
+    private static List<ProjectResponse> toResponses(List<Project> projects) {
+        return projects.stream().map(ProjectResponse::from).toList();
     }
 }
-

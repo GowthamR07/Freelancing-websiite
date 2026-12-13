@@ -1,5 +1,6 @@
 package com.freelancer.platform.controller;
 
+import com.freelancer.platform.dto.UserResponse;
 import com.freelancer.platform.model.User;
 import com.freelancer.platform.service.UserService;
 import org.springframework.http.HttpStatus;
@@ -23,23 +24,25 @@ public class UserController {
     public ResponseEntity<?> registerUser(@Valid @RequestBody User user) {
         try {
             User savedUser = userService.registerUser(user);
-            return ResponseEntity.status(HttpStatus.CREATED).body(savedUser);
+            return ResponseEntity.status(HttpStatus.CREATED).body(UserResponse.from(savedUser));
         } catch (RuntimeException e) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
         }
     }
     
     @GetMapping("/{id}")
-    public ResponseEntity<User> getUserById(@PathVariable Long id) {
+    public ResponseEntity<UserResponse> getUserById(@PathVariable Long id) {
         return userService.getUserById(id)
-            .map(user -> ResponseEntity.ok(user))
+            .map(user -> ResponseEntity.ok(UserResponse.from(user)))
             .orElse(ResponseEntity.notFound().build());
     }
     
     @GetMapping
-    public ResponseEntity<List<User>> getAllUsers() {
-        return ResponseEntity.ok(userService.getAllUsers());
+    public ResponseEntity<List<UserResponse>> getAllUsers() {
+        return ResponseEntity.ok(toResponses(userService.getAllUsers()));
+    }
+
+    private static List<UserResponse> toResponses(List<User> users) {
+        return users.stream().map(UserResponse::from).toList();
     }
 }
-
-
