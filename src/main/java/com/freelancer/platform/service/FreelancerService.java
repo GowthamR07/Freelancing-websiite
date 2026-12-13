@@ -6,7 +6,6 @@ import com.freelancer.platform.model.FreelancerSkill;
 import com.freelancer.platform.repository.FreelancerRepository;
 import com.freelancer.platform.repository.SkillRepository;
 import com.freelancer.platform.repository.FreelancerSkillRepository;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
@@ -16,15 +15,18 @@ import java.util.stream.Collectors;
 @Service
 public class FreelancerService {
     
-    @Autowired
-    private FreelancerRepository freelancerRepository;
-    
-    @Autowired
-    private SkillRepository skillRepository;
-    
-    @Autowired
-    private FreelancerSkillRepository freelancerSkillRepository;
-    
+    private final FreelancerRepository freelancerRepository;
+    private final SkillRepository skillRepository;
+    private final FreelancerSkillRepository freelancerSkillRepository;
+
+    public FreelancerService(FreelancerRepository freelancerRepository,
+                             SkillRepository skillRepository,
+                             FreelancerSkillRepository freelancerSkillRepository) {
+        this.freelancerRepository = freelancerRepository;
+        this.skillRepository = skillRepository;
+        this.freelancerSkillRepository = freelancerSkillRepository;
+    }
+
     @Transactional
     public Freelancer registerFreelancer(Freelancer freelancer, List<String> skillNames, List<String> proficiencyLevels) {
         // Check if email already exists
