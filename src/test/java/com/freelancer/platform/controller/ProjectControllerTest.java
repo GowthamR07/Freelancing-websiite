@@ -1,5 +1,6 @@
 package com.freelancer.platform.controller;
 
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -107,5 +108,30 @@ class ProjectControllerTest {
         mockMvc.perform(get(url))
                 .andExpect(status().isOk())
                 .andExpect(content().json("[" + PROJECT_JSON + "]", JsonCompareMode.STRICT));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "{}",
+            "{'freelancerId': 2, 'title': 'Website', 'budget': 10}",
+            "{'userId': 1, 'title': 'Website', 'budget': 10}",
+            "{'userId': 1, 'freelancerId': 2, 'title': ' ', 'budget': 10}",
+            "{'userId': 1, 'freelancerId': 2, 'title': 'Website'}",
+            "{'userId': 1, 'freelancerId': 2, 'title': 'Website', 'budget': -1}"
+    })
+    void hireRejectsInvalidInput(String json) throws Exception {
+        mockMvc.perform(post("/api/projects/hire").contentType(MediaType.APPLICATION_JSON)
+                        .content(json.replace('\'', '"')))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(projectService);
+    }
+
+    @Test
+    void updateStatusRejectsMissingStatus() throws Exception {
+        mockMvc.perform(put("/api/projects/3/status").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(projectService);
     }
 }

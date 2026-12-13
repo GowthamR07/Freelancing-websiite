@@ -1,6 +1,9 @@
 package com.freelancer.platform.controller;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -17,6 +20,9 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.MediaType;
@@ -86,5 +92,51 @@ class UserControllerTest {
         when(userService.getUserById(99L)).thenReturn(Optional.empty());
 
         mockMvc.perform(get("/api/users/99")).andExpect(status().isNotFound());
+    }
+
+    /** Regression test: a client-supplied id used to overwrite the existing account with that id. */
+    @Test
+    void registerIgnoresClientSuppliedId() throws Exception {
+        when(userService.registerUser(any(User.class))).thenReturn(user);
+
+        mockMvc.perform(post("/api/users/register").contentType(MediaType.APPLICATION_JSON).content("""
+                        {"id": 1, "name": "Asha", "email": "asha@example.com",
+                         "password": "dummy-password", "phone": "0000000000"}
+                        """))
+                .andExpect(status().isCreated());
+
+        ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
+        verify(userService).registerUser(captor.capture());
+        User passedToService = captor.getValue();
+        assertThat(passedToService.getId()).isNull();
+        assertThat(passedToService.getName()).isEqualTo("Asha");
+        assertThat(passedToService.getEmail()).isEqualTo("asha@example.com");
+        assertThat(passedToService.getPassword()).isEqualTo("dummy-password");
+        assertThat(passedToService.getPhone()).isEqualTo("0000000000");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "{}",
+            "{'name': ' ', 'email': 'a@example.com', 'password': 'dummy', 'phone': '0'}",
+            "{'name': 'Asha', 'email': 'not-an-email', 'password': 'dummy', 'phone': '0'}",
+            "{'name': 'Asha', 'email': 'a@example.com', 'password': '', 'phone': '0'}",
+            "{'name': 'Asha', 'email': 'a@example.com', 'password': 'dummy'}"
+    })
+    void registerRejectsInvalidInput(String json) throws Exception {
+        expectRejected(json.replace('\'', '"'));
+    }
+
+    @Test
+    void registerRejectsNameLongerThanColumn() throws Exception {
+        expectRejected("""
+                {"name": "%s", "email": "a@example.com", "password": "dummy", "phone": "0"}
+                """.formatted("x".repeat(256)));
+    }
+
+    private void expectRejected(String json) throws Exception {
+        mockMvc.perform(post("/api/users/register").contentType(MediaType.APPLICATION_JSON).content(json))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(userService);
     }
 }

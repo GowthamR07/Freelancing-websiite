@@ -1,6 +1,7 @@
 package com.freelancer.platform.controller;
 
 import com.freelancer.platform.dto.FreelancerResponse;
+import com.freelancer.platform.dto.RegisterFreelancerRequest;
 import com.freelancer.platform.model.Freelancer;
 import com.freelancer.platform.service.FreelancerService;
 import org.springframework.http.HttpStatus;
@@ -8,7 +9,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import jakarta.validation.Valid;
 import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/freelancers")
@@ -22,29 +22,10 @@ public class FreelancerController {
     }
 
     @PostMapping("/register")
-    public ResponseEntity<?> registerFreelancer(@Valid @RequestBody Map<String, Object> request) {
+    public ResponseEntity<?> registerFreelancer(@Valid @RequestBody RegisterFreelancerRequest request) {
         try {
-            Freelancer freelancer = new Freelancer();
-            freelancer.setName((String) request.get("name"));
-            freelancer.setEmail((String) request.get("email"));
-            freelancer.setPassword((String) request.get("password"));
-            freelancer.setPhone((String) request.get("phone"));
-            freelancer.setBio((String) request.get("bio"));
-            
-            if (request.get("yearsOfExperience") != null) {
-                freelancer.setYearsOfExperience(Integer.parseInt(request.get("yearsOfExperience").toString()));
-            }
-            
-            if (request.get("hourlyRate") != null) {
-                freelancer.setHourlyRate(new java.math.BigDecimal(request.get("hourlyRate").toString()));
-            }
-            
-            @SuppressWarnings("unchecked")
-            List<String> skillNames = (List<String>) request.get("skillNames");
-            @SuppressWarnings("unchecked")
-            List<String> proficiencyLevels = (List<String>) request.get("proficiencyLevels");
-            
-            Freelancer savedFreelancer = freelancerService.registerFreelancer(freelancer, skillNames, proficiencyLevels);
+            Freelancer savedFreelancer = freelancerService.registerFreelancer(
+                request.toEntity(), request.skillNames(), request.proficiencyLevels());
             return ResponseEntity.status(HttpStatus.CREATED).body(FreelancerResponse.from(savedFreelancer));
         } catch (RuntimeException e) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());

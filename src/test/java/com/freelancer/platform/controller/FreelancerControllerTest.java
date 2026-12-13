@@ -1,6 +1,10 @@
 package com.freelancer.platform.controller;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -19,6 +23,9 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.MediaType;
@@ -105,5 +112,47 @@ class FreelancerControllerTest {
         mockMvc.perform(get("/api/freelancers/all"))
                 .andExpect(status().isOk())
                 .andExpect(content().json("[" + FREELANCER_JSON + "]", JsonCompareMode.STRICT));
+    }
+
+    /** freelancer-register.html sends hourlyRate as a string, so that must keep working. */
+    @Test
+    void registerPassesAllFieldsToService() throws Exception {
+        when(freelancerService.registerFreelancer(any(Freelancer.class), any(), any())).thenReturn(freelancer);
+
+        mockMvc.perform(post("/api/freelancers/register").contentType(MediaType.APPLICATION_JSON).content("""
+                        {"id": 2, "name": "Ravi", "email": "ravi@example.com", "password": "dummy-password",
+                         "phone": "0000000000", "bio": "Java developer", "yearsOfExperience": 3,
+                         "hourlyRate": "500.50", "skillNames": ["Java"], "proficiencyLevels": ["Expert"]}
+                        """))
+                .andExpect(status().isCreated());
+
+        ArgumentCaptor<Freelancer> captor = ArgumentCaptor.forClass(Freelancer.class);
+        verify(freelancerService).registerFreelancer(captor.capture(), eq(List.of("Java")), eq(List.of("Expert")));
+        Freelancer passedToService = captor.getValue();
+        assertThat(passedToService.getId()).isNull();
+        assertThat(passedToService.getName()).isEqualTo("Ravi");
+        assertThat(passedToService.getEmail()).isEqualTo("ravi@example.com");
+        assertThat(passedToService.getPassword()).isEqualTo("dummy-password");
+        assertThat(passedToService.getPhone()).isEqualTo("0000000000");
+        assertThat(passedToService.getBio()).isEqualTo("Java developer");
+        assertThat(passedToService.getYearsOfExperience()).isEqualTo(3);
+        assertThat(passedToService.getHourlyRate()).isEqualByComparingTo("500.50");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "{}",
+            "{'name': 'Ravi', 'email': 'r@example.com', 'password': 'dummy', 'phone': '0'}",
+            "{'name': 'Ravi', 'email': 'r@example.com', 'password': 'dummy', 'phone': '0', 'yearsOfExperience': -1}",
+            "{'name': 'Ravi', 'email': 'bad', 'password': 'dummy', 'phone': '0', 'yearsOfExperience': 1}",
+            "{'name': 'Ravi', 'email': 'r@example.com', 'password': 'dummy', 'phone': '0', 'yearsOfExperience': 1, 'hourlyRate': -1}",
+            "{'name': 'Ravi', 'email': 'r@example.com', 'password': 'dummy', 'phone': '0', 'yearsOfExperience': 1, 'hourlyRate': 123456789}"
+    })
+    void registerRejectsInvalidInput(String json) throws Exception {
+        mockMvc.perform(post("/api/freelancers/register").contentType(MediaType.APPLICATION_JSON)
+                        .content(json.replace('\'', '"')))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(freelancerService);
     }
 }
