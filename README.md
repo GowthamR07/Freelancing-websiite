@@ -19,7 +19,7 @@ A web-based platform where freelancers can register themselves and users can fin
 
 ## Prerequisites
 
-- Java 17 or higher
+- Java 21 or higher
 - Maven 3.6+
 - MySQL 8.0+
 - IDE (IntelliJ IDEA, Eclipse, or VS Code)
@@ -72,6 +72,21 @@ Database credentials are never stored in the code. The application reads them fr
    ```
    http://localhost:8080
    ```
+
+## Running the Tests
+
+```bash
+mvn clean verify
+```
+
+`ApplicationStartupTest` starts the whole application, so it needs a MySQL database and is skipped unless `DB_TEST_URL` is set. Point it at a disposable database, never at `freelancer_db`, because Hibernate creates tables there:
+
+```powershell
+$env:DB_TEST_URL = "jdbc:mysql://localhost:3307/startup_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
+$env:DB_TEST_USERNAME = "test_user"
+$env:DB_TEST_PASSWORD = "test_password"
+mvn clean verify
+```
 
 ## API Endpoints
 
