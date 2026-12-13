@@ -1,5 +1,6 @@
 package com.freelancer.platform.controller;
 
+import com.freelancer.platform.dto.FreelancerResponse;
 import com.freelancer.platform.model.Freelancer;
 import com.freelancer.platform.service.FreelancerService;
 import org.springframework.http.HttpStatus;
@@ -44,31 +45,33 @@ public class FreelancerController {
             List<String> proficiencyLevels = (List<String>) request.get("proficiencyLevels");
             
             Freelancer savedFreelancer = freelancerService.registerFreelancer(freelancer, skillNames, proficiencyLevels);
-            return ResponseEntity.status(HttpStatus.CREATED).body(savedFreelancer);
+            return ResponseEntity.status(HttpStatus.CREATED).body(FreelancerResponse.from(savedFreelancer));
         } catch (RuntimeException e) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
         }
     }
     
     @GetMapping("/{id}")
-    public ResponseEntity<Freelancer> getFreelancerById(@PathVariable Long id) {
+    public ResponseEntity<FreelancerResponse> getFreelancerById(@PathVariable Long id) {
         return freelancerService.getFreelancerById(id)
-            .map(freelancer -> ResponseEntity.ok(freelancer))
+            .map(freelancer -> ResponseEntity.ok(FreelancerResponse.from(freelancer)))
             .orElse(ResponseEntity.notFound().build());
     }
     
     @GetMapping
-    public ResponseEntity<List<Freelancer>> searchFreelancers(
+    public ResponseEntity<List<FreelancerResponse>> searchFreelancers(
             @RequestParam(required = false) String skill,
             @RequestParam(required = false) Integer minExperience) {
         List<Freelancer> freelancers = freelancerService.searchFreelancers(skill, minExperience);
-        return ResponseEntity.ok(freelancers);
+        return ResponseEntity.ok(toResponses(freelancers));
     }
     
     @GetMapping("/all")
-    public ResponseEntity<List<Freelancer>> getAllFreelancers() {
-        return ResponseEntity.ok(freelancerService.getAllFreelancers());
+    public ResponseEntity<List<FreelancerResponse>> getAllFreelancers() {
+        return ResponseEntity.ok(toResponses(freelancerService.getAllFreelancers()));
+    }
+
+    private static List<FreelancerResponse> toResponses(List<Freelancer> freelancers) {
+        return freelancers.stream().map(FreelancerResponse::from).toList();
     }
 }
-
-
