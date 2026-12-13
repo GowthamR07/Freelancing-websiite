@@ -1,5 +1,6 @@
 package com.freelancer.platform.service;
 
+import com.freelancer.platform.exception.ResourceNotFoundException;
 import com.freelancer.platform.model.Project;
 import com.freelancer.platform.model.User;
 import com.freelancer.platform.model.Freelancer;
@@ -31,10 +32,10 @@ public class ProjectService {
     public Project hireFreelancer(Long userId, Long freelancerId, String title, 
                                   String description, java.math.BigDecimal budget) {
         User user = userRepository.findById(userId)
-            .orElseThrow(() -> new RuntimeException("User not found"));
+            .orElseThrow(() -> new ResourceNotFoundException("User not found"));
         
         Freelancer freelancer = freelancerRepository.findById(freelancerId)
-            .orElseThrow(() -> new RuntimeException("Freelancer not found"));
+            .orElseThrow(() -> new ResourceNotFoundException("Freelancer not found"));
         
         Project project = new Project(title, description, user, freelancer, budget);
         project.setStatus("Pending");
@@ -56,7 +57,7 @@ public class ProjectService {
     @Transactional
     public Project updateProjectStatus(Long projectId, String status) {
         Project project = projectRepository.findById(projectId)
-            .orElseThrow(() -> new RuntimeException("Project not found"));
+            .orElseThrow(() -> new ResourceNotFoundException("Project not found"));
         
         project.setStatus(status);
         

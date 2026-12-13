@@ -8,6 +8,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import com.freelancer.platform.exception.DuplicateEmailException;
 import com.freelancer.platform.model.Freelancer;
 import com.freelancer.platform.model.FreelancerSkill;
 import com.freelancer.platform.model.Skill;
@@ -77,7 +78,7 @@ class FreelancerServiceTest {
         when(freelancerRepository.findByEmail(EMAIL)).thenReturn(Optional.of(new Freelancer()));
 
         assertThatThrownBy(() -> freelancerService.registerFreelancer(freelancer, List.of("Java"), List.of("Expert")))
-                .isInstanceOf(RuntimeException.class)
+                .isInstanceOf(DuplicateEmailException.class)
                 .hasMessage("Email already registered");
 
         verify(freelancerRepository, never()).save(any());

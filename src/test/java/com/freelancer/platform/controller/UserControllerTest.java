@@ -8,8 +8,11 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.freelancer.platform.exception.DuplicateEmailException;
+import com.freelancer.platform.exception.GlobalExceptionHandler;
 import com.freelancer.platform.model.Freelancer;
 import com.freelancer.platform.model.Project;
 import com.freelancer.platform.model.User;
@@ -46,7 +49,9 @@ class UserControllerTest {
 
     @BeforeEach
     void setUp() {
-        mockMvc = MockMvcBuilders.standaloneSetup(new UserController(userService)).build();
+        mockMvc = MockMvcBuilders.standaloneSetup(new UserController(userService))
+                .setControllerAdvice(new GlobalExceptionHandler())
+                .build();
 
         user = new User();
         user.setId(1L);
@@ -91,7 +96,9 @@ class UserControllerTest {
     void getByIdReturns404ForUnknownUser() throws Exception {
         when(userService.getUserById(99L)).thenReturn(Optional.empty());
 
-        mockMvc.perform(get("/api/users/99")).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/users/99"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("User not found"));
     }
 
     /** Regression test: a client-supplied id used to overwrite the existing account with that id. */
@@ -138,5 +145,28 @@ class UserControllerTest {
         mockMvc.perform(post("/api/users/register").contentType(MediaType.APPLICATION_JSON).content(json))
                 .andExpect(status().isBadRequest());
         verifyNoInteractions(userService);
+    }
+
+    @Test
+    void registerReportsEachInvalidField() throws Exception {
+        mockMvc.perform(post("/api/users/register").contentType(MediaType.APPLICATION_JSON).content("""
+                        {"name": "", "email": "bad", "password": "dummy", "phone": "0"}
+                        """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Email should be valid; Name is required"))
+                .andExpect(jsonPath("$.fieldErrors.length()").value(2))
+                .andExpect(jsonPath("$.fieldErrors.name").value("Name is required"))
+                .andExpect(jsonPath("$.fieldErrors.email").value("Email should be valid"));
+    }
+
+    @Test
+    void registerReturns409ForDuplicateEmail() throws Exception {
+        when(userService.registerUser(any(User.class))).thenThrow(new DuplicateEmailException());
+
+        mockMvc.perform(post("/api/users/register").contentType(MediaType.APPLICATION_JSON).content("""
+                        {"name": "Asha", "email": "asha@example.com", "password": "dummy", "phone": "0"}
+                        """))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("Email already registered"));
     }
 }

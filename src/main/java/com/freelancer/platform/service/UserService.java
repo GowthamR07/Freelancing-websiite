@@ -1,5 +1,6 @@
 package com.freelancer.platform.service;
 
+import com.freelancer.platform.exception.DuplicateEmailException;
 import com.freelancer.platform.model.User;
 import com.freelancer.platform.repository.UserRepository;
 import org.springframework.stereotype.Service;
@@ -18,7 +19,7 @@ public class UserService {
     public User registerUser(User user) {
         // Check if email already exists
         if (userRepository.findByEmail(user.getEmail()).isPresent()) {
-            throw new RuntimeException("Email already registered");
+            throw new DuplicateEmailException();
         }
         return userRepository.save(user);
     }

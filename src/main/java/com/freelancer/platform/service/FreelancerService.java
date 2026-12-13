@@ -1,5 +1,6 @@
 package com.freelancer.platform.service;
 
+import com.freelancer.platform.exception.DuplicateEmailException;
 import com.freelancer.platform.model.Freelancer;
 import com.freelancer.platform.model.Skill;
 import com.freelancer.platform.model.FreelancerSkill;
@@ -31,7 +32,7 @@ public class FreelancerService {
     public Freelancer registerFreelancer(Freelancer freelancer, List<String> skillNames, List<String> proficiencyLevels) {
         // Check if email already exists
         if (freelancerRepository.findByEmail(freelancer.getEmail()).isPresent()) {
-            throw new RuntimeException("Email already registered");
+            throw new DuplicateEmailException();
         }
         
         Freelancer savedFreelancer = freelancerRepository.save(freelancer);
