@@ -1,86 +1,115 @@
 package com.freelancer.platform.service;
 
+import com.freelancer.platform.dto.HireRequest;
+import com.freelancer.platform.dto.ProjectResponse;
+import com.freelancer.platform.exception.ConflictException;
+import com.freelancer.platform.exception.NotFoundException;
+import com.freelancer.platform.model.Account;
+import com.freelancer.platform.model.FreelancerProfile;
+import com.freelancer.platform.model.Project;
+import com.freelancer.platform.model.ProjectStatus;
+import com.freelancer.platform.model.Role;
+import com.freelancer.platform.repository.AccountRepository;
+import com.freelancer.platform.repository.FreelancerProfileRepository;
+import com.freelancer.platform.repository.ProjectRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
+
+import java.math.BigDecimal;
+import java.util.Optional;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.freelancer.platform.exception.ResourceNotFoundException;
-import com.freelancer.platform.model.Freelancer;
-import com.freelancer.platform.model.Project;
-import com.freelancer.platform.model.User;
-import com.freelancer.platform.repository.FreelancerRepository;
-import com.freelancer.platform.repository.ProjectRepository;
-import com.freelancer.platform.repository.UserRepository;
-import java.math.BigDecimal;
-import java.util.Optional;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
-
-@ExtendWith(MockitoExtension.class)
 class ProjectServiceTest {
 
-    private static final Long USER_ID = 1L;
-    private static final Long FREELANCER_ID = 2L;
-    private static final BigDecimal BUDGET = new BigDecimal("1000.00");
+    private static final long CLIENT_ID = 1L;
+    private static final long FREELANCER_ACCOUNT_ID = 2L;
+    private static final long STRANGER_ID = 3L;
+    private static final long PROFILE_ID = 10L;
+    private static final long PROJECT_ID = 100L;
 
-    @Mock
-    private ProjectRepository projectRepository;
-    @Mock
-    private UserRepository userRepository;
-    @Mock
-    private FreelancerRepository freelancerRepository;
+    private final ProjectRepository projects = mock(ProjectRepository.class);
+    private final AccountRepository accounts = mock(AccountRepository.class);
+    private final FreelancerProfileRepository profiles = mock(FreelancerProfileRepository.class);
+    private final ProjectService service = new ProjectService(projects, accounts, profiles);
 
-    private ProjectService projectService;
+    private Project project;
 
     @BeforeEach
     void setUp() {
-        projectService = new ProjectService(projectRepository, userRepository, freelancerRepository);
+        Account client = account(CLIENT_ID, "Asha", Role.CLIENT);
+        FreelancerProfile freelancer = new FreelancerProfile(
+                account(FREELANCER_ACCOUNT_ID, "Ravi", Role.FREELANCER), "bio", 3, BigDecimal.TEN);
+        ReflectionTestUtils.setField(freelancer, "id", PROFILE_ID);
+        project = new Project("Website", "Build it", client, freelancer, BigDecimal.TEN);
+
+        when(accounts.findById(CLIENT_ID)).thenReturn(Optional.of(client));
+        when(profiles.findById(PROFILE_ID)).thenReturn(Optional.of(freelancer));
+        when(projects.findById(PROJECT_ID)).thenReturn(Optional.of(project));
+        when(projects.save(any(Project.class))).thenAnswer(call -> call.getArgument(0));
     }
 
     @Test
-    void hireSavesPendingProjectForUserAndFreelancer() {
-        User user = new User();
-        Freelancer freelancer = new Freelancer();
-        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
-        when(freelancerRepository.findById(FREELANCER_ID)).thenReturn(Optional.of(freelancer));
-        when(projectRepository.save(any(Project.class))).thenAnswer(call -> call.getArgument(0));
+    void hiringCreatesAPendingProject() {
+        ProjectResponse response = service.hire(CLIENT_ID, hire(PROFILE_ID));
 
-        Project project = hire();
-
-        assertThat(project.getStatus()).isEqualTo("Pending");
-        assertThat(project.getTitle()).isEqualTo("Website");
-        assertThat(project.getBudget()).isEqualByComparingTo(BUDGET);
-        assertThat(project.getUser()).isSameAs(user);
-        assertThat(project.getFreelancer()).isSameAs(freelancer);
-        verify(projectRepository).save(project);
+        assertThat(response.status()).isEqualTo(ProjectStatus.PENDING);
+        assertThat(response.client().name()).isEqualTo("Asha");
+        assertThat(response.freelancer().name()).isEqualTo("Ravi");
     }
 
     @Test
-    void hireRejectsUnknownUserWithoutSaving() {
-        when(userRepository.findById(USER_ID)).thenReturn(Optional.empty());
-
-        assertThatThrownBy(this::hire).isInstanceOf(ResourceNotFoundException.class).hasMessage("User not found");
-
-        verify(projectRepository, never()).save(any());
+    void hiringAnUnknownFreelancerFails() {
+        assertThatThrownBy(() -> service.hire(CLIENT_ID, hire(999L))).isInstanceOf(NotFoundException.class);
     }
 
     @Test
-    void hireRejectsUnknownFreelancerWithoutSaving() {
-        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(new User()));
-        when(freelancerRepository.findById(FREELANCER_ID)).thenReturn(Optional.empty());
+    void aRepeatedPendingRequestIsRejected() {
+        when(projects.existsByClientIdAndFreelancerIdAndTitleIgnoreCaseAndStatus(
+                CLIENT_ID, PROFILE_ID, "Website", ProjectStatus.PENDING)).thenReturn(true);
 
-        assertThatThrownBy(this::hire).isInstanceOf(ResourceNotFoundException.class).hasMessage("Freelancer not found");
-
-        verify(projectRepository, never()).save(any());
+        assertThatThrownBy(() -> service.hire(CLIENT_ID, hire(PROFILE_ID))).isInstanceOf(ConflictException.class);
+        verify(projects, never()).save(any(Project.class));
     }
 
-    private Project hire() {
-        return projectService.hireFreelancer(USER_ID, FREELANCER_ID, "Website", "Build a website", BUDGET);
+    @Test
+    void aProjectCanBeAcceptedAndThenCompleted() {
+        service.updateStatus(PROJECT_ID, FREELANCER_ACCOUNT_ID, ProjectStatus.IN_PROGRESS);
+        assertThat(project.getStartedAt()).isNotNull();
+
+        ProjectResponse done = service.updateStatus(PROJECT_ID, CLIENT_ID, ProjectStatus.COMPLETED);
+        assertThat(done.completedAt()).isNotNull();
+        assertThat(done.nextStatuses()).isEmpty();
+    }
+
+    @Test
+    void theClientCannotAcceptOnBehalfOfTheFreelancer() {
+        assertThatThrownBy(() -> service.updateStatus(PROJECT_ID, CLIENT_ID, ProjectStatus.IN_PROGRESS))
+                .isInstanceOf(ConflictException.class);
+        assertThat(project.getStatus()).isEqualTo(ProjectStatus.PENDING);
+    }
+
+    @Test
+    void outsidersCannotSeeOrChangeAProject() {
+        assertThatThrownBy(() -> service.getFor(PROJECT_ID, STRANGER_ID)).isInstanceOf(NotFoundException.class);
+        assertThatThrownBy(() -> service.updateStatus(PROJECT_ID, STRANGER_ID, ProjectStatus.CANCELLED))
+                .isInstanceOf(NotFoundException.class);
+    }
+
+    private static HireRequest hire(long freelancerId) {
+        return new HireRequest(freelancerId, "Website", "Build it", new BigDecimal("1000"));
+    }
+
+    private static Account account(long id, String name, Role role) {
+        Account account = new Account(name, name.toLowerCase() + "@example.com", "hash", "9000000000", role);
+        ReflectionTestUtils.setField(account, "id", id);
+        return account;
     }
 }

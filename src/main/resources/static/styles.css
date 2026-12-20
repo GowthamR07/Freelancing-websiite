@@ -340,3 +340,38 @@ body {
     }
 }
 
+
+/* Added: accounts, dashboard and hire dialog */
+.btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.btn:focus-visible, .nav-button:focus-visible, a:focus-visible { outline: 3px solid #1a73e8; outline-offset: 2px; }
+.btn-primary { background-color: #c92a2a; }
+.btn-outline { background: white; color: #4c51bf; border: 1px solid #4c51bf; }
+.btn-block { display: block; width: 100%; text-align: center; }
+.nav-button { background: none; border: none; color: white; font: inherit; cursor: pointer; }
+.form-foot { text-align: center; margin-top: 1rem; }
+.search-form input, .skill-row input, .skill-row select {
+    padding: 0.75rem; border: 1px solid #ddd; border-radius: 5px; font-size: 1rem;
+}
+.skill-fields { border: none; }
+.skill-fields legend { font-weight: bold; margin-bottom: 0.5rem; }
+.skill-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.5rem; }
+.skill-row input { flex: 1; width: auto; min-width: 140px; }
+.skill-row select { width: auto; }
+.freelancer-card, .project-card { overflow-wrap: anywhere; }
+.info-item .label { display: block; font-size: 0.8rem; color: #666; }
+.pager { display: flex; justify-content: center; align-items: center; gap: 1rem; margin-top: 2rem; }
+.project-card { border: 1px solid #ddd; border-radius: 10px; padding: 1.5rem; margin-top: 1rem; }
+.project-head { display: flex; justify-content: space-between; gap: 1rem; }
+.project-meta { color: #555; margin-top: 0.5rem; }
+.project-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.status { padding: 0.25rem 0.75rem; border-radius: 20px; font-size: 0.85rem; white-space: nowrap; align-self: start; }
+.status-pending { background: #fff3cd; color: #664d03; }
+.status-in_progress { background: #cfe2ff; color: #084298; }
+.status-completed { background: #d4edda; color: #155724; }
+.status-cancelled { background: #e9ecef; color: #495057; }
+dialog { margin: auto; padding: 2rem; border: none; border-radius: 10px; width: min(500px, 92vw); }
+dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
+dialog h2 { margin-bottom: 1rem; overflow-wrap: anywhere; }
+.dialog-actions { display: flex; gap: 1rem; margin-top: 1rem; }
+.dialog-actions .btn { flex: 1; }
+.project-actions:empty { display: none; }

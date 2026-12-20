@@ -10,115 +10,61 @@
     <nav class="navbar">
         <div class="container">
             <h1 class="logo">ExpertEase</h1>
-            <ul class="nav-links">
-                <li><a href="index.html">Home</a></li>
-                <li><a href="search.html">Find Freelancers</a></li>
-                <li><a href="freelancer-register.html" class="active">Become a Freelancer</a></li>
-                <li><a href="user-register.html">Register as User</a></li>
-            </ul>
+            <ul class="nav-links" id="navLinks"></ul>
         </div>
     </nav>
 
-    <div class="container">
+    <main class="container">
         <div class="form-container">
-            <h2>Register as Freelancer</h2>
+            <h2>Register as a freelancer</h2>
             <div id="message"></div>
             <form id="freelancerRegisterForm">
                 <div class="form-group">
-                    <label for="name">Full Name *</label>
-                    <input type="text" id="name" name="name" required>
+                    <label for="name">Full name</label>
+                    <input type="text" id="name" name="name" maxlength="100" autocomplete="name" required>
                 </div>
                 <div class="form-group">
-                    <label for="email">Email *</label>
-                    <input type="email" id="email" name="email" required>
+                    <label for="email">Email</label>
+                    <input type="email" id="email" name="email" autocomplete="email" required>
                 </div>
                 <div class="form-group">
-                    <label for="password">Password *</label>
-                    <input type="password" id="password" name="password" required>
+                    <label for="password">Password (at least 8 characters)</label>
+                    <input type="password" id="password" name="password" minlength="8" maxlength="72" autocomplete="new-password" required>
                 </div>
                 <div class="form-group">
-                    <label for="phone">Phone *</label>
-                    <input type="tel" id="phone" name="phone" required>
+                    <label for="phone">Phone</label>
+                    <input type="tel" id="phone" name="phone" autocomplete="tel" required>
                 </div>
                 <div class="form-group">
-                    <label for="bio">Bio</label>
-                    <textarea id="bio" name="bio" rows="4"></textarea>
+                    <label for="bio">Bio (optional)</label>
+                    <textarea id="bio" name="bio" rows="4" maxlength="1000"></textarea>
                 </div>
                 <div class="form-group">
-                    <label for="yearsOfExperience">Years of Experience *</label>
-                    <input type="number" id="yearsOfExperience" name="yearsOfExperience" min="0" required>
+                    <label for="yearsOfExperience">Years of experience</label>
+                    <input type="number" id="yearsOfExperience" name="yearsOfExperience" min="0" max="60" required>
                 </div>
                 <div class="form-group">
-                    <label for="hourlyRate">Hourly Rate (₹)</label>
-                    <input type="number" id="hourlyRate" name="hourlyRate" min="0" step="0.01">
+                    <label for="hourlyRate">Hourly rate in ₹ (optional)</label>
+                    <input type="number" id="hourlyRate" name="hourlyRate" min="0.01" step="0.01">
                 </div>
-                <div class="form-group">
-                    <label>Skills (comma-separated)</label>
-                    <input type="text" id="skillsInput" placeholder="e.g., Java, Spring Boot, MySQL">
-                </div>
-                <div class="form-group">
-                    <label>Proficiency Levels (comma-separated, matching skills order)</label>
-                    <input type="text" id="proficiencyInput" placeholder="e.g., Expert, Advanced, Intermediate">
-                </div>
-                <button type="submit" class="btn btn-primary" style="width: 100%;">Register</button>
+                <fieldset class="form-group skill-fields">
+                    <legend>Skills</legend>
+                    <div id="skillRows"></div>
+                    <button type="button" class="btn btn-outline" id="addSkill">Add another skill</button>
+                </fieldset>
+                <button type="submit" class="btn btn-primary btn-block">Create account</button>
             </form>
-            <p style="text-align: center; margin-top: 1rem;">
-                Already have an account? <a href="index.html">Go to Home</a>
-            </p>
+            <p class="form-foot">Already have an account? <a href="login.html">Log in</a></p>
         </div>
-    </div>
+    </main>
 
     <footer class="footer">
         <div class="container">
-            <p>&copy; 2024 Freelancer Platform. All rights reserved.</p>
+            <p>ExpertEase</p>
         </div>
     </footer>
 
-    <script>
-        document.getElementById('freelancerRegisterForm').addEventListener('submit', async function(e) {
-            e.preventDefault();
-            
-            const skillsInput = document.getElementById('skillsInput').value;
-            const proficiencyInput = document.getElementById('proficiencyInput').value;
-            
-            const skillNames = skillsInput ? skillsInput.split(',').map(s => s.trim()).filter(s => s) : [];
-            const proficiencyLevels = proficiencyInput ? proficiencyInput.split(',').map(p => p.trim()).filter(p => p) : [];
-
-            const formData = {
-                name: document.getElementById('name').value,
-                email: document.getElementById('email').value,
-                password: document.getElementById('password').value,
-                phone: document.getElementById('phone').value,
-                bio: document.getElementById('bio').value,
-                yearsOfExperience: parseInt(document.getElementById('yearsOfExperience').value),
-                hourlyRate: document.getElementById('hourlyRate').value || null,
-                skillNames: skillNames,
-                proficiencyLevels: proficiencyLevels
-            };
-
-            try {
-                const response = await fetch('http://localhost:8080/api/freelancers/register', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify(formData)
-                });
-
-                const result = await response.json();
-                const messageDiv = document.getElementById('message');
-
-                if (response.ok) {
-                    messageDiv.innerHTML = '<div class="message success">Registration successful! Your profile is now live.</div>';
-                    document.getElementById('freelancerRegisterForm').reset();
-                } else {
-                    messageDiv.innerHTML = '<div class="message error">' + (result.message || result) + '</div>';
-                }
-            } catch (error) {
-                document.getElementById('message').innerHTML = '<div class="message error">Error: ' + error.message + '</div>';
-            }
-        });
-    </script>
+    <script src="js/common.js"></script>
+    <script src="js/freelancer-register.js"></script>
 </body>
 </html>
-

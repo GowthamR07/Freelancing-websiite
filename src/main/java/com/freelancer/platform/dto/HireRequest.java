@@ -1,27 +1,25 @@
 package com.freelancer.platform.dto;
 
+import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
+
 import java.math.BigDecimal;
 
+/** There is no client id here on purpose: the client is always the logged-in account. */
 public record HireRequest(
-        @NotNull(message = "User id is required")
-        Long userId,
-
-        @NotNull(message = "Freelancer id is required")
+        @NotNull(message = "Freelancer is required")
         Long freelancerId,
-
         @NotBlank(message = "Title is required")
-        @Size(max = 255, message = "Title must be at most 255 characters")
+        @Size(max = 150, message = "Title must be at most 150 characters")
         String title,
-
+        @NotBlank(message = "Description is required")
+        @Size(max = 2000, message = "Description must be at most 2000 characters")
         String description,
-
         @NotNull(message = "Budget is required")
-        @PositiveOrZero(message = "Budget cannot be negative")
-        @Digits(integer = 8, fraction = 2, message = "Budget can have at most 8 digits and 2 decimals")
+        @DecimalMin(value = "1", message = "Budget must be at least 1")
+        @Digits(integer = 8, fraction = 2, message = "Budget has too many digits")
         BigDecimal budget) {
 }
