@@ -1,35 +1,47 @@
 package com.freelancer.platform.dto;
 
+import com.freelancer.platform.model.Account;
 import com.freelancer.platform.model.Project;
+import com.freelancer.platform.model.ProjectStatus;
+import com.freelancer.platform.model.Role;
+
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
-/** View of a project. The user and freelancer are id and name only, so the JSON cannot loop. */
+/** A project as seen by one of its two parties. nextStatuses tells the page which buttons to show. */
 public record ProjectResponse(
         Long id,
         String title,
         String description,
-        String status,
         BigDecimal budget,
+        ProjectStatus status,
+        Party client,
+        Party freelancer,
         LocalDateTime createdAt,
         LocalDateTime startedAt,
         LocalDateTime completedAt,
-        PersonSummary user,
-        PersonSummary freelancer) {
+        List<ProjectStatus> nextStatuses) {
 
-    public record PersonSummary(Long id, String name) {}
+    public record Party(String name, String email, String phone) {
 
-    public static ProjectResponse from(Project project) {
+        static Party from(Account account) {
+            return new Party(account.getName(), account.getEmail(), account.getPhone());
+        }
+    }
+
+    public static ProjectResponse from(Project project, Role viewer) {
         return new ProjectResponse(
                 project.getId(),
                 project.getTitle(),
                 project.getDescription(),
-                project.getStatus(),
                 project.getBudget(),
+                project.getStatus(),
+                Party.from(project.getClient()),
+                Party.from(project.getFreelancer().getAccount()),
                 project.getCreatedAt(),
                 project.getStartedAt(),
                 project.getCompletedAt(),
-                new PersonSummary(project.getUser().getId(), project.getUser().getName()),
-                new PersonSummary(project.getFreelancer().getId(), project.getFreelancer().getName()));
+                project.getStatus().nextFor(viewer));
     }
 }

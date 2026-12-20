@@ -1,55 +1,53 @@
 package com.freelancer.platform.controller;
 
+import com.freelancer.platform.dto.AccountResponse;
 import com.freelancer.platform.dto.FreelancerResponse;
+import com.freelancer.platform.dto.PageResponse;
 import com.freelancer.platform.dto.RegisterFreelancerRequest;
-import com.freelancer.platform.exception.ResourceNotFoundException;
-import com.freelancer.platform.model.Freelancer;
+import com.freelancer.platform.service.AccountService;
 import com.freelancer.platform.service.FreelancerService;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
 import jakarta.validation.Valid;
-import java.util.List;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/freelancers")
-@CrossOrigin(origins = "*")
 public class FreelancerController {
-    
+
+    private final AccountService accountService;
     private final FreelancerService freelancerService;
 
-    public FreelancerController(FreelancerService freelancerService) {
+    public FreelancerController(AccountService accountService, FreelancerService freelancerService) {
+        this.accountService = accountService;
         this.freelancerService = freelancerService;
     }
 
     @PostMapping("/register")
-    public ResponseEntity<FreelancerResponse> registerFreelancer(@Valid @RequestBody RegisterFreelancerRequest request) {
-        Freelancer savedFreelancer = freelancerService.registerFreelancer(
-            request.toEntity(), request.skillNames(), request.proficiencyLevels());
-        return ResponseEntity.status(HttpStatus.CREATED).body(FreelancerResponse.from(savedFreelancer));
-    }
-    
-    @GetMapping("/{id}")
-    public ResponseEntity<FreelancerResponse> getFreelancerById(@PathVariable Long id) {
-        return freelancerService.getFreelancerById(id)
-            .map(freelancer -> ResponseEntity.ok(FreelancerResponse.from(freelancer)))
-            .orElseThrow(() -> new ResourceNotFoundException("Freelancer not found"));
-    }
-    
-    @GetMapping
-    public ResponseEntity<List<FreelancerResponse>> searchFreelancers(
-            @RequestParam(required = false) String skill,
-            @RequestParam(required = false) Integer minExperience) {
-        List<Freelancer> freelancers = freelancerService.searchFreelancers(skill, minExperience);
-        return ResponseEntity.ok(toResponses(freelancers));
-    }
-    
-    @GetMapping("/all")
-    public ResponseEntity<List<FreelancerResponse>> getAllFreelancers() {
-        return ResponseEntity.ok(toResponses(freelancerService.getAllFreelancers()));
+    @ResponseStatus(HttpStatus.CREATED)
+    public AccountResponse register(@Valid @RequestBody RegisterFreelancerRequest request) {
+        return accountService.registerFreelancer(request);
     }
 
-    private static List<FreelancerResponse> toResponses(List<Freelancer> freelancers) {
-        return freelancers.stream().map(FreelancerResponse::from).toList();
+    @GetMapping
+    public PageResponse<FreelancerResponse> search(
+            @RequestParam(defaultValue = "") String skill,
+            @RequestParam(defaultValue = "0") @Min(0) int minExperience,
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "12") @Min(1) @Max(50) int size) {
+        return freelancerService.search(skill, minExperience, page, size);
+    }
+
+    @GetMapping("/{id}")
+    public FreelancerResponse getById(@PathVariable Long id) {
+        return freelancerService.getById(id);
     }
 }

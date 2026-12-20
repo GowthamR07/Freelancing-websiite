@@ -1,46 +1,29 @@
 package com.freelancer.platform.controller;
 
-import com.freelancer.platform.dto.RegisterUserRequest;
-import com.freelancer.platform.dto.UserResponse;
-import com.freelancer.platform.exception.ResourceNotFoundException;
-import com.freelancer.platform.model.User;
-import com.freelancer.platform.service.UserService;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import com.freelancer.platform.dto.AccountResponse;
+import com.freelancer.platform.dto.RegisterClientRequest;
+import com.freelancer.platform.service.AccountService;
 import jakarta.validation.Valid;
-import java.util.List;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/users")
-@CrossOrigin(origins = "*")
 public class UserController {
-    
-    private final UserService userService;
 
-    public UserController(UserService userService) {
-        this.userService = userService;
+    private final AccountService accountService;
+
+    public UserController(AccountService accountService) {
+        this.accountService = accountService;
     }
 
     @PostMapping("/register")
-    public ResponseEntity<UserResponse> registerUser(@Valid @RequestBody RegisterUserRequest request) {
-        User savedUser = userService.registerUser(request.toEntity());
-        return ResponseEntity.status(HttpStatus.CREATED).body(UserResponse.from(savedUser));
-    }
-    
-    @GetMapping("/{id}")
-    public ResponseEntity<UserResponse> getUserById(@PathVariable Long id) {
-        return userService.getUserById(id)
-            .map(user -> ResponseEntity.ok(UserResponse.from(user)))
-            .orElseThrow(() -> new ResourceNotFoundException("User not found"));
-    }
-    
-    @GetMapping
-    public ResponseEntity<List<UserResponse>> getAllUsers() {
-        return ResponseEntity.ok(toResponses(userService.getAllUsers()));
-    }
-
-    private static List<UserResponse> toResponses(List<User> users) {
-        return users.stream().map(UserResponse::from).toList();
+    @ResponseStatus(HttpStatus.CREATED)
+    public AccountResponse register(@Valid @RequestBody RegisterClientRequest request) {
+        return accountService.registerClient(request);
     }
 }

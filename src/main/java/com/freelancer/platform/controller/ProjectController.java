@@ -3,20 +3,27 @@ package com.freelancer.platform.controller;
 import com.freelancer.platform.dto.HireRequest;
 import com.freelancer.platform.dto.ProjectResponse;
 import com.freelancer.platform.dto.UpdateStatusRequest;
-import com.freelancer.platform.exception.ResourceNotFoundException;
-import com.freelancer.platform.model.Project;
+import com.freelancer.platform.security.AccountPrincipal;
 import com.freelancer.platform.service.ProjectService;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
 import java.util.List;
 
+/** Every method acts as the logged-in account; no endpoint accepts a user id from the caller. */
 @RestController
 @RequestMapping("/api/projects")
-@CrossOrigin(origins = "*")
 public class ProjectController {
-    
+
     private final ProjectService projectService;
 
     public ProjectController(ProjectService projectService) {
@@ -24,42 +31,26 @@ public class ProjectController {
     }
 
     @PostMapping("/hire")
-    public ResponseEntity<ProjectResponse> hireFreelancer(@Valid @RequestBody HireRequest request) {
-        Project project = projectService.hireFreelancer(request.userId(), request.freelancerId(),
-            request.title(), request.description(), request.budget());
-        return ResponseEntity.status(HttpStatus.CREATED).body(ProjectResponse.from(project));
-    }
-    
-    @GetMapping("/{id}")
-    public ResponseEntity<ProjectResponse> getProjectById(@PathVariable Long id) {
-        return projectService.getProjectById(id)
-            .map(project -> ResponseEntity.ok(ProjectResponse.from(project)))
-            .orElseThrow(() -> new ResourceNotFoundException("Project not found"));
-    }
-    
-    @GetMapping("/user/{userId}")
-    public ResponseEntity<List<ProjectResponse>> getProjectsByUser(@PathVariable Long userId) {
-        return ResponseEntity.ok(toResponses(projectService.getProjectsByUserId(userId)));
-    }
-    
-    @GetMapping("/freelancer/{freelancerId}")
-    public ResponseEntity<List<ProjectResponse>> getProjectsByFreelancer(@PathVariable Long freelancerId) {
-        return ResponseEntity.ok(toResponses(projectService.getProjectsByFreelancerId(freelancerId)));
-    }
-    
-    @PutMapping("/{id}/status")
-    public ResponseEntity<ProjectResponse> updateProjectStatus(@PathVariable Long id,
-                                                               @Valid @RequestBody UpdateStatusRequest request) {
-        Project project = projectService.updateProjectStatus(id, request.status());
-        return ResponseEntity.ok(ProjectResponse.from(project));
-    }
-    
-    @GetMapping
-    public ResponseEntity<List<ProjectResponse>> getAllProjects() {
-        return ResponseEntity.ok(toResponses(projectService.getAllProjects()));
+    @ResponseStatus(HttpStatus.CREATED)
+    public ProjectResponse hire(@AuthenticationPrincipal AccountPrincipal user,
+                                @Valid @RequestBody HireRequest request) {
+        return projectService.hire(user.getId(), request);
     }
 
-    private static List<ProjectResponse> toResponses(List<Project> projects) {
-        return projects.stream().map(ProjectResponse::from).toList();
+    @GetMapping
+    public List<ProjectResponse> myProjects(@AuthenticationPrincipal AccountPrincipal user) {
+        return projectService.listFor(user.getId(), user.getRole());
+    }
+
+    @GetMapping("/{id}")
+    public ProjectResponse getById(@AuthenticationPrincipal AccountPrincipal user, @PathVariable Long id) {
+        return projectService.getFor(id, user.getId());
+    }
+
+    @PutMapping("/{id}/status")
+    public ProjectResponse updateStatus(@AuthenticationPrincipal AccountPrincipal user,
+                                        @PathVariable Long id,
+                                        @Valid @RequestBody UpdateStatusRequest request) {
+        return projectService.updateStatus(id, user.getId(), request.status());
     }
 }

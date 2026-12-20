@@ -1,10 +1,9 @@
 package com.freelancer.platform.dto;
 
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Size;
+import com.freelancer.platform.model.ProjectStatus;
+import jakarta.validation.constraints.NotNull;
 
 public record UpdateStatusRequest(
-        @NotBlank(message = "Status is required")
-        @Size(max = 255, message = "Status must be at most 255 characters")
-        String status) {
+        @NotNull(message = "Status is required")
+        ProjectStatus status) {
 }
